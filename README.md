@@ -40,20 +40,6 @@ k8s-ollama/
 | `PersistentVolumeClaim/prometheus-data` | Хранение TSDB Prometheus                    | 20 Gi                                      |
 | `PersistentVolumeClaim/open-webui-data` | Хранение данных OpenWebUI (чаты, настройки) | 10 Gi                                      |
 
-### Связь компонентов
-
-```mermaid
-flowchart LR
-    U[Пользователь] -->|HTTP :8080| OW[OpenWebUI\n:30080]
-    OW -->|HTTP API\nchat completions| O[Ollama\n:11434]
-    O -->|ответ| OW
-    OW -->|ответ| U
-
-    O -->|metrics| OE[Ollama Exporter\n:9400]
-    OE -->|scrape :9400| P[Prometheus\n:9090]
-    P -->|HTTP :3000| G[Grafana\n:30300]
-```
-
 ### Нагрузочное тестирование
 
 Сценарий `ollama/benchmark.js` (k6):
