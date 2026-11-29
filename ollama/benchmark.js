@@ -2,7 +2,7 @@ import http from "k6/http";
 import { check, sleep } from "k6";
 import { Counter } from "k6/metrics";
 
-const ollamaUrl = __ENV.OLLAMA_URL || "http://ollama:11434";
+const ollamaUrl = __ENV.OLLAMA_URL || "http://localhost:19401";
 const model = __ENV.MODEL || "qwen2.5:0.5b";
 
 const requestCount = new Counter("ollama_requests");
