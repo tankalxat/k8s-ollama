@@ -27,33 +27,31 @@ k8s-ollama/
 
 Файл содержит все ресурсы кластера, размещённые в namespace `ollama`:
 
-| Ресурс                                  | Назначение                                  | Порт (NodePort)       |
-| --------------------------------------- | ------------------------------------------- | --------------------- |
-| `Deployment/grafana`                    | Визуализация метрик, дашборды               | 3000                  |
-| `Deployment/ollama`                     | Локальная LLM-платформа (qwen2.5:0.5b)      | 11434                 |
-| `Deployment/ollama-exporter`            | Экспорт метрик Ollama в Prometheus          | ClusterIP (9400/9401) |
-| `Deployment/prometheus`                 | Сбор и хранение временных рядов             | 9090                  |
-| `Deployment/open-webui`                 | Веб-интерфейс для чата с LLM                | 8080                  |
-| `ConfigMap/prometheus-config`           | Конфигурация scrape-задач Prometheus        | —                     |
-| `ConfigMap/grafana-config`              | Логин/пароль администратора Grafana         | —                     |
-| `ConfigMap/grafana-datasources`         | Авто-добавление Prometheus как datasource   | —                     |
-| `PersistentVolumeClaim/prometheus-data` | Хранение TSDB Prometheus                    | 20 Gi                 |
-| `PersistentVolumeClaim/open-webui-data` | Хранение данных OpenWebUI (чаты, настройки) | 10 Gi                 |
+| Ресурс                                  | Назначение                                  | Доступный порт / Размер                    |
+| --------------------------------------- | ------------------------------------------- | ------------------------------------------ |
+| `Deployment/grafana`                    | Визуализация метрик, дашборды               | 3000                                       |
+| `Deployment/ollama`                     | Локальная LLM-платформа (qwen2.5:0.5b)      | 11434                                      |
+| `Deployment/ollama-exporter`            | Экспорт метрик Ollama в Prometheus          | ClusterIP (metrics at 9400. proxy at 9401) |
+| `Deployment/prometheus`                 | Сбор и хранение временных рядов             | 9090                                       |
+| `Deployment/open-webui`                 | Веб-интерфейс для чата с LLM                | 8080                                       |
+| `ConfigMap/prometheus-config`           | Конфигурация scrape-задач Prometheus        | —                                          |
+| `ConfigMap/grafana-config`              | Логин/пароль администратора Grafana         | —                                          |
+| `ConfigMap/grafana-datasources`         | Авто-добавление Prometheus как datasource   | —                                          |
+| `PersistentVolumeClaim/prometheus-data` | Хранение TSDB Prometheus                    | 20 Gi                                      |
+| `PersistentVolumeClaim/open-webui-data` | Хранение данных OpenWebUI (чаты, настройки) | 10 Gi                                      |
 
 ### Связь компонентов
 
-```
-  ┌──────────┐  scrape  ┌──────────────┐  scrape  ┌──────────────┐
-  │  Ollama  │─────────>│  Prometheus  │<─────────│ Ollama-      │
-  │  :11434  │          │  :9090       │          │ Exporter     │
-  └────┬─────┘          └──────┬───────┘          │ :9400        │
-       │                      │                   └──────────────┘
-       │ HTTP API             │
-       │ (chat completions)   ▼
-  ┌────▼─────┐        ┌──────────────┐
-  │ OpenWebUI│───────>│    Grafana   │
-  │ :8080    │  HTTP  │    :13000    │
-  └──────────┘        └──────────────┘
+```mermaid
+flowchart LR
+    U[Пользователь] -->|HTTP :8080| OW[OpenWebUI\n:30080]
+    OW -->|HTTP API\nchat completions| O[Ollama\n:11434]
+    O -->|ответ| OW
+    OW -->|ответ| U
+
+    O -->|metrics| OE[Ollama Exporter\n:9400]
+    OE -->|scrape :9400| P[Prometheus\n:9090]
+    P -->|HTTP :3000| G[Grafana\n:30300]
 ```
 
 ### Нагрузочное тестирование
